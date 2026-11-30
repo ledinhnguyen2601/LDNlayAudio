@@ -9,6 +9,11 @@
 - [x] S4: Add and pass automated logic tests
 - [x] S5: Write Vietnamese documentation
 - [x] S6: Final verification and report
+- [x] V2-S1: Offline PWA (manifest, icon, service worker)
+- [ ] V2-S2: IndexedDB audio persistence & JSON show presets
+- [ ] V2-S3: Lock mode, per-pad gain, cue points & mobile responsive
+- [ ] V2-S4: Automated tests & Vietnamese v2 documentation
+- [ ] V2-S5: Push source code to GitHub
 
 ---
 
@@ -66,5 +71,13 @@ _(Updated as steps are completed)_
 - **What was done:** Verified project files and ran `node tests/test-logic.js` (52/52 assertions passed, exit code 0). Updated REPORT.md to mark S6 complete and committed final changes to Git.
 - **Files created/changed:** REPORT.md
 - **How to test:** Run `node tests/test-logic.js` (52/52 passed) and open `index.html` in a browser.
+- **Known issues:** None.
+
+
+## V2-S1: Offline PWA
+- **Date/time:** 2026-11-30 21:15
+- **What was done:** Created `manifest.json`, `icons/icon.svg`, and `sw.js` (Cache-First offline strategy caching static assets). Updated `index.html` with PWA meta tags and manifest/icon links, and registered `sw.js` in `app.js`.
+- **Files created/changed:** manifest.json, icons/icon.svg, sw.js, index.html, app.js, REPORT.md
+- **How to test:** Serve via localhost or HTTPS (Vercel), inspect Application -> Manifest & Service Workers in DevTools, install PWA, and test offline in airplane mode.
 - **Known issues:** None.
 

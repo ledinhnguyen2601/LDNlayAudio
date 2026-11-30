@@ -1,0 +1,19 @@
+{
+  "name": "LDNlay — Bảng Phát Âm Thanh Sự Kiện",
+  "short_name": "LDNlay",
+  "description": "Bảng phát âm thanh sự kiện chuyên nghiệp chạy offline 100%",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#0a0c10",
+  "theme_color": "#00d2ff",
+  "icons": [
+    {
+      "src": "./icons/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
