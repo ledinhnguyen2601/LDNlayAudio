@@ -3,11 +3,12 @@
  * Caches all local static assets so the app works 100% offline.
  */
 
-const CACHE_NAME = 'ldnlay-v2-cache-1';
+const CACHE_NAME = 'ldnlay-v2-cache-2';
 const STATIC_ASSETS = [
   './',
   './index.html',
   './style.css',
+  './storage.js',
   './audio-engine.js',
   './app.js',
   './manifest.json',

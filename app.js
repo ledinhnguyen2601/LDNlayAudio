@@ -22,8 +22,9 @@
   let globalLoop = false;
   let contextMenuPadIndex = null;
 
-  // ===== ENGINE =====
+  // ===== ENGINE & STORAGE =====
   const engine = new LDNlayAudioEngine();
+  const storage = new LDNlayStorage();
 
   // ===== DOM REFS =====
   const padGridEl = document.getElementById('pad-grid');
@@ -50,20 +51,72 @@
   const contextMenuEl = document.getElementById('context-menu');
   const fileInputSingle = document.getElementById('file-input-single');
   const fileInputBulk = document.getElementById('file-input-bulk');
+  const fileInputPreset = document.getElementById('file-input-preset');
+  const btnPresetMenu = document.getElementById('btn-preset-menu');
+  const presetMenuEl = document.getElementById('preset-menu');
+  const btnExportPreset = document.getElementById('btn-export-preset');
+  const btnImportPreset = document.getElementById('btn-import-preset');
+  const toastContainerEl = document.getElementById('toast-container');
 
   // ===== PAD DATA MODEL =====
   function createPadState(index) {
     return {
       index: index,
       fileUrl: null,
+      fileBlob: null,
+      originalFileName: null,
       fileName: null,
       displayName: null,
       status: 'EMPTY', // EMPTY | LOADED | PLAYING
       mode: 'main',    // main | sfx
       loop: false,
+      gain: 1.0,
+      cueIn: 0,
+      cueOut: 0,
       duration: 0,
       currentTime: 0
     };
+  }
+
+  // ===== TOAST HELPER =====
+  function showToast(message, type = 'info') {
+    if (!toastContainerEl) return;
+    const el = document.createElement('div');
+    el.className = 'toast' + (type === 'warn' ? ' toast-warn' : '');
+    el.textContent = message;
+    toastContainerEl.appendChild(el);
+    setTimeout(() => {
+      el.remove();
+    }, 2600);
+  }
+
+  // ===== INDEXEDDB PERSISTENCE =====
+  function savePadToStorage(index) {
+    const pad = pads[index];
+    if (!pad) return;
+    if (pad.fileUrl === null || !pad.fileBlob) {
+      storage.deletePad(index).catch((err) => console.warn('Delete pad storage error:', err));
+      return;
+    }
+    storage.savePad({
+      index: pad.index,
+      fileBlob: pad.fileBlob,
+      originalFileName: pad.originalFileName || (pad.fileName + '.mp3'),
+      fileName: pad.fileName,
+      displayName: pad.displayName,
+      mode: pad.mode,
+      loop: pad.loop,
+      gain: pad.gain,
+      cueIn: pad.cueIn,
+      cueOut: pad.cueOut
+    }).catch((err) => console.warn('Save pad storage error:', err));
+  }
+
+  function saveShowSettings() {
+    storage.saveSetting('padCount', pads.length).catch(() => {});
+    storage.saveSetting('autoNext', autoNext).catch(() => {});
+    storage.saveSetting('globalLoop', globalLoop).catch(() => {});
+    storage.saveSetting('masterVolume', Number(masterVolumeEl.value)).catch(() => {});
   }
 
   // ===== INIT PADS =====
@@ -287,7 +340,7 @@
   }
 
   // ===== LOAD FILE INTO PAD =====
-  function loadFileToPad(index, file) {
+  function loadFileToPad(index, file, options = {}) {
     if (!isValidAudioFile(file.name)) {
       return; // Silently reject non-audio files
     }
@@ -301,9 +354,15 @@
 
     const audio = engine.loadTrack(index, file);
     const pad = pads[index];
-    pad.fileUrl = URL.createObjectURL(file);
+    pad.fileBlob = file;
+    pad.originalFileName = file.name;
     pad.fileName = file.name.replace(/\.[^.]+$/, ''); // Strip extension
-    pad.displayName = null;
+    pad.displayName = options.displayName !== undefined ? options.displayName : null;
+    pad.mode = options.mode || 'main';
+    pad.loop = options.loop !== undefined ? options.loop : false;
+    pad.gain = options.gain !== undefined ? options.gain : 1.0;
+    pad.cueIn = options.cueIn !== undefined ? options.cueIn : 0;
+    pad.cueOut = options.cueOut !== undefined ? options.cueOut : 0;
     pad.status = 'LOADED';
     pad.currentTime = 0;
     pad.duration = 0;
@@ -313,16 +372,17 @@
       pad.duration = audio.duration || 0;
     });
 
-    // Also revoke the extra object URL we created for pad state
-    // (the engine already has its own URL)
-    URL.revokeObjectURL(pad.fileUrl);
-    // Store engine's URL reference instead
+    // Store engine's URL reference
     const trackInfo = engine.tracks.get(index);
     if (trackInfo) {
       pad.fileUrl = trackInfo.url;
     }
 
     updatePadDOM(index);
+    if (!options.skipSave) {
+      savePadToStorage(index);
+      saveShowSettings();
+    }
   }
 
   // ===== DROP HANDLER =====
@@ -348,10 +408,13 @@
   }
 
   // ===== ADD EMPTY PAD =====
-  function addEmptyPad() {
+  function addEmptyPad(skipSave = false) {
     const newIndex = pads.length;
     pads.push(createPadState(newIndex));
     renderPadGrid();
+    if (!skipSave) {
+      saveShowSettings();
+    }
   }
 
   // ===== CLEAR PAD =====
@@ -361,6 +424,8 @@
 
     engine.cleanupTrack(index);
     pad.fileUrl = null;
+    pad.fileBlob = null;
+    pad.originalFileName = null;
     pad.fileName = null;
     pad.displayName = null;
     pad.status = 'EMPTY';
@@ -368,8 +433,12 @@
     pad.currentTime = 0;
     pad.loop = false;
     pad.mode = 'main';
+    pad.gain = 1.0;
+    pad.cueIn = 0;
+    pad.cueOut = 0;
 
     updatePadDOM(index);
+    savePadToStorage(index);
   }
 
   // ===== RENAME PAD =====
@@ -382,6 +451,7 @@
     if (newName !== null && newName.trim() !== '') {
       pad.displayName = newName.trim();
       updatePadDOM(index);
+      savePadToStorage(index);
     }
   }
 
@@ -398,6 +468,7 @@
     }
 
     updatePadDOM(index);
+    savePadToStorage(index);
   }
 
   // ===== TOGGLE PAD MODE =====
@@ -406,6 +477,7 @@
     if (!pad) return;
     pad.mode = pad.mode === 'main' ? 'sfx' : 'main';
     updatePadDOM(index);
+    savePadToStorage(index);
 
     // Update context menu text if open
     updateContextMenuModeLabel(index);
@@ -528,6 +600,7 @@
     autoNext = !autoNext;
     btnAutoNext.textContent = autoNext ? 'AUTO-NEXT: BẬT' : 'AUTO-NEXT: TẮT';
     btnAutoNext.classList.toggle('active', autoNext);
+    saveShowSettings();
   });
 
   btnAddPad.addEventListener('click', () => {
@@ -537,6 +610,164 @@
   btnBulkLoad.addEventListener('click', () => {
     fileInputBulk.click();
   });
+
+  // ===== PRESET MENU (EXPORT / IMPORT .JSON) =====
+  if (btnPresetMenu && presetMenuEl) {
+    btnPresetMenu.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const isOpen = presetMenuEl.style.display === 'block';
+      presetMenuEl.style.display = isOpen ? 'none' : 'block';
+    });
+
+    document.addEventListener('click', (e) => {
+      if (!presetMenuEl.contains(e.target) && e.target !== btnPresetMenu) {
+        presetMenuEl.style.display = 'none';
+      }
+    });
+  }
+
+  if (btnExportPreset) {
+    btnExportPreset.addEventListener('click', () => {
+      presetMenuEl.style.display = 'none';
+      exportPreset();
+    });
+  }
+
+  if (btnImportPreset) {
+    btnImportPreset.addEventListener('click', () => {
+      presetMenuEl.style.display = 'none';
+      fileInputPreset.click();
+    });
+  }
+
+  if (fileInputPreset) {
+    fileInputPreset.addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      importPreset(file);
+      fileInputPreset.value = '';
+    });
+  }
+
+  async function exportPreset() {
+    try {
+      const exportedPads = [];
+      for (const pad of pads) {
+        if (pad.fileUrl !== null && pad.fileBlob) {
+          const audioData = await LDNlayStorage.blobToDataUrl(pad.fileBlob);
+          exportedPads.push({
+            index: pad.index,
+            originalFileName: pad.originalFileName || (pad.fileName + '.mp3'),
+            fileName: pad.fileName,
+            displayName: pad.displayName,
+            mode: pad.mode,
+            loop: pad.loop,
+            gain: pad.gain,
+            cueIn: pad.cueIn,
+            cueOut: pad.cueOut,
+            audioData: audioData
+          });
+        }
+      }
+
+      const preset = {
+        app: 'LDNlay',
+        version: 2,
+        exportedAt: new Date().toISOString(),
+        settings: {
+          padCount: pads.length,
+          autoNext: autoNext,
+          globalLoop: globalLoop,
+          masterVolume: Number(masterVolumeEl.value)
+        },
+        pads: exportedPads
+      };
+
+      const jsonStr = JSON.stringify(preset, null, 2);
+      const blob = new Blob([jsonStr], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      const dateTag = new Date().toISOString().slice(0, 10);
+      a.href = url;
+      a.download = `LDNlay-KichBan-${dateTag}.json`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      showToast(`Đã xuất kịch bản (${exportedPads.length} bài)!`);
+    } catch (err) {
+      console.error('Export preset error:', err);
+      showToast('Lỗi khi xuất kịch bản!', 'warn');
+    }
+  }
+
+  async function importPreset(file) {
+    try {
+      const text = await file.text();
+      const preset = JSON.parse(text);
+      if (!preset || preset.app !== 'LDNlay' || !Array.isArray(preset.pads)) {
+        showToast('File kịch bản .json không hợp lệ!', 'warn');
+        return;
+      }
+
+      // Stop all current playback and clean up
+      engine.panicFadeOut();
+      for (let i = 0; i < pads.length; i++) {
+        engine.cleanupTrack(i);
+      }
+      await storage.clearAllPads();
+
+      const settings = preset.settings || {};
+      const targetPadCount = Math.max(DEFAULT_PAD_COUNT, settings.padCount || DEFAULT_PAD_COUNT);
+      pads = [];
+      for (let i = 0; i < targetPadCount; i++) {
+        pads.push(createPadState(i));
+      }
+
+      autoNext = Boolean(settings.autoNext);
+      btnAutoNext.textContent = autoNext ? 'AUTO-NEXT: BẬT' : 'AUTO-NEXT: TẮT';
+      btnAutoNext.classList.toggle('active', autoNext);
+
+      globalLoop = Boolean(settings.globalLoop);
+      btnGlobalLoop.classList.toggle('active', globalLoop);
+
+      if (typeof settings.masterVolume === 'number') {
+        masterVolumeEl.value = settings.masterVolume;
+        engine.setMasterVolume(settings.masterVolume / 100);
+      }
+
+      renderPadGrid();
+
+      let loadedCount = 0;
+      for (const item of preset.pads) {
+        while (item.index >= pads.length) {
+          pads.push(createPadState(pads.length));
+        }
+        if (item.audioData) {
+          const blob = LDNlayStorage.dataUrlToBlob(item.audioData);
+          const fileName = item.originalFileName || (item.fileName ? item.fileName + '.mp3' : `track-${item.index}.mp3`);
+          const restoredFile = new File([blob], fileName, { type: blob.type || 'audio/mpeg' });
+          loadFileToPad(item.index, restoredFile, {
+            displayName: item.displayName,
+            mode: item.mode || 'main',
+            loop: Boolean(item.loop),
+            gain: typeof item.gain === 'number' ? item.gain : 1.0,
+            cueIn: typeof item.cueIn === 'number' ? item.cueIn : 0,
+            cueOut: typeof item.cueOut === 'number' ? item.cueOut : 0
+          });
+          loadedCount++;
+        }
+      }
+
+      renderPadGrid();
+      updateAllPadDOMs();
+      saveShowSettings();
+      showToast(`Đã nhập kịch bản mới (${loadedCount} bài)!`);
+    } catch (err) {
+      console.error('Import preset error:', err);
+      showToast('Không thể đọc file kịch bản .json!', 'warn');
+    }
+  }
 
   // ===== TRANSPORT BAR =====
   btnStop.addEventListener('click', () => {
@@ -587,6 +818,7 @@
         }
       }
     });
+    saveShowSettings();
   });
 
   // Seek bar interaction
@@ -608,6 +840,7 @@
   // Master volume
   masterVolumeEl.addEventListener('input', () => {
     engine.setMasterVolume(masterVolumeEl.value / 100);
+    saveShowSettings();
   });
 
   // ===== KEYBOARD SHORTCUTS =====
@@ -843,8 +1076,71 @@
     }
   }
 
+  // ===== RESTORE FROM INDEXEDDB =====
+  async function restoreFromStorage() {
+    try {
+      const [savedPadCount, savedAutoNext, savedGlobalLoop, savedVolume, savedPads] = await Promise.all([
+        storage.loadSetting('padCount'),
+        storage.loadSetting('autoNext'),
+        storage.loadSetting('globalLoop'),
+        storage.loadSetting('masterVolume'),
+        storage.loadAllPads()
+      ]);
+
+      const targetCount = Math.max(DEFAULT_PAD_COUNT, savedPadCount || DEFAULT_PAD_COUNT);
+      if (targetCount > pads.length) {
+        while (pads.length < targetCount) {
+          pads.push(createPadState(pads.length));
+        }
+        renderPadGrid();
+      }
+
+      if (typeof savedAutoNext === 'boolean') {
+        autoNext = savedAutoNext;
+        btnAutoNext.textContent = autoNext ? 'AUTO-NEXT: BẬT' : 'AUTO-NEXT: TẮT';
+        btnAutoNext.classList.toggle('active', autoNext);
+      }
+
+      if (typeof savedGlobalLoop === 'boolean') {
+        globalLoop = savedGlobalLoop;
+        btnGlobalLoop.classList.toggle('active', globalLoop);
+      }
+
+      if (typeof savedVolume === 'number') {
+        masterVolumeEl.value = savedVolume;
+        engine.setMasterVolume(savedVolume / 100);
+      }
+
+      if (savedPads && savedPads.length > 0) {
+        for (const rec of savedPads) {
+          while (rec.index >= pads.length) {
+            pads.push(createPadState(pads.length));
+          }
+          if (rec.fileBlob) {
+            const fileName = rec.originalFileName || (rec.fileName ? rec.fileName + '.mp3' : `track-${rec.index}.mp3`);
+            const file = new File([rec.fileBlob], fileName, { type: rec.fileBlob.type || 'audio/mpeg' });
+            loadFileToPad(rec.index, file, {
+              displayName: rec.displayName,
+              mode: rec.mode || 'main',
+              loop: Boolean(rec.loop),
+              gain: typeof rec.gain === 'number' ? rec.gain : 1.0,
+              cueIn: typeof rec.cueIn === 'number' ? rec.cueIn : 0,
+              cueOut: typeof rec.cueOut === 'number' ? rec.cueOut : 0,
+              skipSave: true
+            });
+          }
+        }
+        renderPadGrid();
+        updateAllPadDOMs();
+      }
+    } catch (err) {
+      console.warn('Restore from IndexedDB failed:', err);
+    }
+  }
+
   // ===== STARTUP =====
   initPads();
+  restoreFromStorage();
   registerServiceWorker();
   requestAnimationFrame(animationLoop);
 

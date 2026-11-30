@@ -10,7 +10,7 @@
 - [x] S5: Write Vietnamese documentation
 - [x] S6: Final verification and report
 - [x] V2-S1: Offline PWA (manifest, icon, service worker)
-- [ ] V2-S2: IndexedDB audio persistence & JSON show presets
+- [x] V2-S2: IndexedDB audio persistence & JSON show presets
 - [ ] V2-S3: Lock mode, per-pad gain, cue points & mobile responsive
 - [ ] V2-S4: Automated tests & Vietnamese v2 documentation
 - [ ] V2-S5: Push source code to GitHub
@@ -79,5 +79,13 @@ _(Updated as steps are completed)_
 - **What was done:** Created `manifest.json`, `icons/icon.svg`, and `sw.js` (Cache-First offline strategy caching static assets). Updated `index.html` with PWA meta tags and manifest/icon links, and registered `sw.js` in `app.js`.
 - **Files created/changed:** manifest.json, icons/icon.svg, sw.js, index.html, app.js, REPORT.md
 - **How to test:** Serve via localhost or HTTPS (Vercel), inspect Application -> Manifest & Service Workers in DevTools, install PWA, and test offline in airplane mode.
+- **Known issues:** None.
+
+
+## V2-S2: IndexedDB audio persistence & JSON show presets
+- **Date/time:** 2026-11-30 21:17
+- **What was done:** Created `storage.js` (`LDNlayStorage` using `IndexedDB` `LDNlayDB`) to persist audio Blobs, pad configs, and show settings across page reloads. Added `💾 KỊCH BẢN` dropdown on Header (`index.html`, `style.css`, `app.js`) to export/import `.json` show presets, and updated `sw.js` to cache `storage.js`.
+- **Files created/changed:** storage.js, index.html, style.css, app.js, sw.js, REPORT.md
+- **How to test:** Load audio files onto pads, press F5 to verify tracks persist. Use `💾 KỊCH BẢN` -> `Xuất kịch bản (.json)` and `Nhập kịch bản mới (.json)` to switch shows.
 - **Known issues:** None.
 

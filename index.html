@@ -30,6 +30,13 @@
       <span class="brand-title"><span class="brand-ldn">LDN</span><span class="brand-lay">lay</span></span>
     </div>
     <div class="header-right">
+      <div class="preset-dropdown-wrap">
+        <button id="btn-preset-menu" class="btn-toggle" title="Xuất hoặc nhập kịch bản sự kiện (.json)">💾 KỊCH BẢN ▾</button>
+        <div id="preset-menu" class="preset-menu" style="display:none;">
+          <button id="btn-export-preset" type="button">📤 Xuất kịch bản (.json)</button>
+          <button id="btn-import-preset" type="button">📥 Nhập kịch bản mới (.json)</button>
+        </div>
+      </div>
       <button id="btn-auto-next" class="btn-toggle" title="Bật/Tắt tự động phát bài tiếp theo">AUTO-NEXT: TẮT</button>
       <div class="split-btn">
         <button id="btn-add-pad" class="btn-primary" title="Thêm 1 ô trống">+ THÊM PAD</button>
@@ -107,7 +114,13 @@
   <input type="file" id="file-input-single" accept=".mp3,.wav,.flac,.ogg,.m4a,audio/*" style="display:none;">
   <!-- Hidden file input for bulk load -->
   <input type="file" id="file-input-bulk" accept=".mp3,.wav,.flac,.ogg,.m4a,audio/*" multiple style="display:none;">
+  <!-- Hidden file input for JSON preset import -->
+  <input type="file" id="file-input-preset" accept=".json,application/json" style="display:none;">
 
+  <!-- Toast notification -->
+  <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+  <script src="storage.js"></script>
   <script src="audio-engine.js"></script>
   <script src="app.js"></script>
 </body>
