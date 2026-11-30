@@ -16,6 +16,9 @@ const {
   formatTime,
   resolveBorderState,
   findNextMainPad,
+  clampGain,
+  getEffectiveDuration,
+  isActionBlockedByLock,
   ALLOWED_AUDIO_EXTENSIONS
 } = require('../audio-engine.js');
 
@@ -320,6 +323,115 @@ test('Reject undefined', () => {
 
 test('Accept file with dots in name: my.song.name.mp3', () => {
   assert.strictEqual(isValidAudioFile('my.song.name.mp3'), true);
+});
+
+// ================================================================
+// 5. PER-PAD GAIN CLAMPING (0.0 - 1.5)
+// ================================================================
+console.log('\n=== Per-Pad Gain Clamping (0.0 - 1.5) ===');
+
+test('clampGain: 0.0 -> 0.0', () => {
+  assert.strictEqual(clampGain(0.0), 0.0);
+});
+
+test('clampGain: 1.0 -> 1.0', () => {
+  assert.strictEqual(clampGain(1.0), 1.0);
+});
+
+test('clampGain: 1.5 -> 1.5', () => {
+  assert.strictEqual(clampGain(1.5), 1.5);
+});
+
+test('clampGain: negative clamped to 0.0', () => {
+  assert.strictEqual(clampGain(-0.4), 0.0);
+});
+
+test('clampGain: > 1.5 clamped to 1.5', () => {
+  assert.strictEqual(clampGain(2.3), 1.5);
+});
+
+test('clampGain: NaN / Infinity defaults to 1.0', () => {
+  assert.strictEqual(clampGain(NaN), 1.0);
+  assert.strictEqual(clampGain(Infinity), 1.0);
+});
+
+// ================================================================
+// 6. CUE IN / CUE OUT EFFECTIVE DURATION & WARNING
+// ================================================================
+console.log('\n=== Cue In / Cue Out Effective Duration ===');
+
+test('getEffectiveDuration: full track when cueIn=0, cueOut=0', () => {
+  assert.strictEqual(getEffectiveDuration(120, 0, 0), 120);
+});
+
+test('getEffectiveDuration: cueIn=10, cueOut=50 -> 40s', () => {
+  assert.strictEqual(getEffectiveDuration(120, 10, 50), 40);
+});
+
+test('getEffectiveDuration: cueIn=30, cueOut=0 -> 90s', () => {
+  assert.strictEqual(getEffectiveDuration(120, 30, 0), 90);
+});
+
+test('getEffectiveDuration: cueOut <= cueIn ignores cueOut and uses duration', () => {
+  assert.strictEqual(getEffectiveDuration(120, 40, 20), 80);
+});
+
+test('getEffectiveDuration: cueIn >= duration -> 0s', () => {
+  assert.strictEqual(getEffectiveDuration(60, 75, 0), 0);
+});
+
+test('resolveBorderState: NO WARNING when Cue In/Out trims track to <= 15s', () => {
+  const pad = {
+    status: 'PLAYING',
+    mode: 'main',
+    loop: false,
+    duration: 60,
+    cueIn: 10,
+    cueOut: 25, // effective = 15s
+    currentTime: 20,
+    fileUrl: 'blob:1'
+  };
+  assert.strictEqual(resolveBorderState(pad, false, true, false), 'playing');
+});
+
+test('resolveBorderState: WARNING when Cue In/Out effective > 15s and <= 10s before cueOut', () => {
+  const pad = {
+    status: 'PLAYING',
+    mode: 'main',
+    loop: false,
+    duration: 60,
+    cueIn: 10,
+    cueOut: 40, // effective = 30s (> 15s)
+    currentTime: 32, // 8s remaining before cueOut
+    fileUrl: 'blob:1'
+  };
+  assert.strictEqual(resolveBorderState(pad, false, true, false), 'warning');
+});
+
+// ================================================================
+// 7. LOCK SHOW MODE PROTECTION
+// ================================================================
+console.log('\n=== Lock Show Mode Protection ===');
+
+test('LOCK MODE: blocks drop, settings, clear, rename, add-pad, load-file, import-preset', () => {
+  assert.strictEqual(isActionBlockedByLock(true, 'drop'), true);
+  assert.strictEqual(isActionBlockedByLock(true, 'settings'), true);
+  assert.strictEqual(isActionBlockedByLock(true, 'clear'), true);
+  assert.strictEqual(isActionBlockedByLock(true, 'rename'), true);
+  assert.strictEqual(isActionBlockedByLock(true, 'add-pad'), true);
+  assert.strictEqual(isActionBlockedByLock(true, 'load-file'), true);
+  assert.strictEqual(isActionBlockedByLock(true, 'import-preset'), true);
+});
+
+test('LOCK MODE: allows playback trigger even when locked', () => {
+  assert.strictEqual(isActionBlockedByLock(true, 'play'), false);
+});
+
+test('UNLOCKED MODE: allows all editing actions', () => {
+  assert.strictEqual(isActionBlockedByLock(false, 'drop'), false);
+  assert.strictEqual(isActionBlockedByLock(false, 'settings'), false);
+  assert.strictEqual(isActionBlockedByLock(false, 'clear'), false);
+  assert.strictEqual(isActionBlockedByLock(false, 'import-preset'), false);
 });
 
 // ================================================================

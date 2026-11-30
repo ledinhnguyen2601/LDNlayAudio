@@ -12,7 +12,7 @@
 - [x] V2-S1: Offline PWA (manifest, icon, service worker)
 - [x] V2-S2: IndexedDB audio persistence & JSON show presets
 - [x] V2-S3: Lock mode, per-pad gain, cue points & mobile responsive
-- [ ] V2-S4: Automated tests & Vietnamese v2 documentation
+- [x] V2-S4: Automated tests & Vietnamese v2 documentation
 - [ ] V2-S5: Push source code to GitHub
 
 ---
@@ -95,5 +95,13 @@ _(Updated as steps are completed)_
 - **What was done:** Added `🔒 KHÓA SHOW` toggle on Header (hides action buttons, blocks drag-drop, settings modal, rename, clear, add pad, and preset import with toast `"Đang bật Khóa Show!"`). Replaced context menu with Pad Settings Modal (right-click on PC / 500ms touch hold on mobile) featuring per-pad Gain (`0%–150%`), Cue In/Out (seconds) with `"Lấy vị trí đang phát"`, Loop, and MAIN/SFX mode. Updated `audio-engine.js`, `app.js`, and `style.css` for Cue In/Out playback, effective-duration warning logic, and responsive grids (7 cols PC, 4 cols Tablet, 2 cols Mobile).
 - **Files created/changed:** index.html, style.css, audio-engine.js, app.js, REPORT.md
 - **How to test:** Right-click or long-press (500ms) a pad to adjust Gain and Cue In/Out. Toggle `🔒 KHÓA SHOW` to verify edits are blocked. Resize browser to tablet/mobile widths to verify 4-col and 2-col grids.
+- **Known issues:** None.
+
+
+## V2-S4: Automated tests & Vietnamese v2 documentation
+- **Date/time:** 2026-11-30 21:21
+- **What was done:** Added 16 new unit tests in `tests/test-logic.js` for `clampGain` (`0.0–1.5`), `getEffectiveDuration` / `resolveBorderState` with Cue In/Out, and `isActionBlockedByLock` (`LOCK MODE`). Ran `node tests/test-logic.js` (68/68 passed). Rewrote `README.md` in Vietnamese with Vercel deployment, mobile/iPad offline PWA installation, `.exe` packaging, and full v2.0 usage guide.
+- **Files created/changed:** tests/test-logic.js, README.md, REPORT.md
+- **How to test:** Run `node tests/test-logic.js` — prints `Results: 68/68 passed`.
 - **Known issues:** None.
 
