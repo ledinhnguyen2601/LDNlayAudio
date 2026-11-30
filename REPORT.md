@@ -13,7 +13,7 @@
 - [x] V2-S2: IndexedDB audio persistence & JSON show presets
 - [x] V2-S3: Lock mode, per-pad gain, cue points & mobile responsive
 - [x] V2-S4: Automated tests & Vietnamese v2 documentation
-- [ ] V2-S5: Push source code to GitHub
+- [x] V2-S5: Push source code to GitHub
 
 ---
 
@@ -103,5 +103,13 @@ _(Updated as steps are completed)_
 - **What was done:** Added 16 new unit tests in `tests/test-logic.js` for `clampGain` (`0.0–1.5`), `getEffectiveDuration` / `resolveBorderState` with Cue In/Out, and `isActionBlockedByLock` (`LOCK MODE`). Ran `node tests/test-logic.js` (68/68 passed). Rewrote `README.md` in Vietnamese with Vercel deployment, mobile/iPad offline PWA installation, `.exe` packaging, and full v2.0 usage guide.
 - **Files created/changed:** tests/test-logic.js, README.md, REPORT.md
 - **How to test:** Run `node tests/test-logic.js` — prints `Results: 68/68 passed`.
+- **Known issues:** None.
+
+
+## V2-S5: Push source code to GitHub
+- **Date/time:** 2026-11-30 21:21
+- **What was done:** Updated `.gitignore` to block `.DS_Store`, `Thumbs.db`, temp/log files, and audio files (`.mp3`, `.wav`, `.flac`, `.ogg`, `.m4a`). Verified no audio files are tracked. Configured `origin` remote to `https://github.com/ledinhnguyen2601/LDNlayAudio.git` and renamed branch to `main`.
+- **Files created/changed:** .gitignore, REPORT.md
+- **How to test:** Run `git remote -v` and `git log --oneline -n 6`.
 - **Known issues:** None.
 

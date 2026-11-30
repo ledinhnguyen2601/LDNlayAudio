@@ -1,3 +1,10 @@
 .DS_Store
 Thumbs.db
+*.tmp
+*.log
+*.mp3
+*.wav
+*.flac
+*.ogg
+*.m4a
 
