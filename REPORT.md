@@ -6,7 +6,7 @@
 - [x] S1: Build UI layout and border state styles
 - [x] S2: Implement Web Audio engine and stereo splitter
 - [x] S3: Wire app state machine and interactions
-- [ ] S4: Add and pass automated logic tests
+- [x] S4: Add and pass automated logic tests
 - [ ] S5: Write Vietnamese documentation
 - [ ] S6: Final verification and report
 
@@ -50,5 +50,13 @@ _(Updated as steps are completed)_
 - **What was done:** Created app.js with: 14-pad init and DOM rendering, pad click/play/retrigger logic, 60fps requestAnimationFrame loop (countdown timer, progress fill, L/R spectrum canvas rendering), 5-state border resolver wired to updatePadDOM, AUTO-NEXT queue with findNextMainPad, Drag & Drop (multi-file, auto-create pads), Context Menu (load/rename/loop/mode/clear), keyboard shortcuts (1-7, Q-U, Space, Esc panic fade-out), seek bar, master volume, global loop toggle, bulk file load.
 - **Files created/changed:** app.js, REPORT.md
 - **How to test:** Open `index.html` in a browser. 14 empty pads should render. Click a pad to load audio. Right-click for context menu. Use keyboard shortcuts.
+- **Known issues:** None.
+
+
+## S4: Add and pass automated logic tests
+- **Date/time:** 2026-11-30 21:03
+- **What was done:** Created tests/test-logic.js with 52 assertions covering: border state priority resolution (all 5 states), <=15s short stinger exclusion from warning, loop/SFX exclusion, priority order verification, next-pad selection with empty/SFX skipping, wrap-around, time formatting edge cases (NaN, Infinity, negative, fractional), audio file extension validation (accept .mp3/.wav/.flac/.ogg/.m4a, reject .mp4/.exe/.txt/.avi/.mkv, null, undefined). All 52/52 tests passed on first run.
+- **Files created/changed:** tests/test-logic.js, REPORT.md
+- **How to test:** Run `node tests/test-logic.js` — should print "All tests passed! ✓" with exit code 0.
 - **Known issues:** None.
 
