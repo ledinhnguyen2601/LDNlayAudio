@@ -7,8 +7,8 @@
 - [x] S2: Implement Web Audio engine and stereo splitter
 - [x] S3: Wire app state machine and interactions
 - [x] S4: Add and pass automated logic tests
-- [ ] S5: Write Vietnamese documentation
-- [ ] S6: Final verification and report
+- [x] S5: Write Vietnamese documentation
+- [x] S6: Final verification and report
 
 ---
 
@@ -58,5 +58,13 @@ _(Updated as steps are completed)_
 - **What was done:** Created tests/test-logic.js with 52 assertions covering: border state priority resolution (all 5 states), <=15s short stinger exclusion from warning, loop/SFX exclusion, priority order verification, next-pad selection with empty/SFX skipping, wrap-around, time formatting edge cases (NaN, Infinity, negative, fractional), audio file extension validation (accept .mp3/.wav/.flac/.ogg/.m4a, reject .mp4/.exe/.txt/.avi/.mkv, null, undefined). All 52/52 tests passed on first run.
 - **Files created/changed:** tests/test-logic.js, REPORT.md
 - **How to test:** Run `node tests/test-logic.js` — should print "All tests passed! ✓" with exit code 0.
+- **Known issues:** None.
+
+
+## S6: Final verification and report
+- **Date/time:** 2026-11-30 21:11
+- **What was done:** Verified project files and ran `node tests/test-logic.js` (52/52 assertions passed, exit code 0). Updated REPORT.md to mark S6 complete and committed final changes to Git.
+- **Files created/changed:** REPORT.md
+- **How to test:** Run `node tests/test-logic.js` (52/52 passed) and open `index.html` in a browser.
 - **Known issues:** None.
 

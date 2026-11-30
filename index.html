@@ -1,11 +1,13 @@
 <!DOCTYPE html>
 <html lang="vi">
+
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>LDNlay — Bảng Phát Âm Thanh Sự Kiện</title>
   <link rel="stylesheet" href="style.css">
 </head>
+
 <body>
 
   <!-- ===== ZONE 1: TOP HEADER ===== -->
@@ -13,10 +15,10 @@
     <div class="header-left">
       <!-- Square grid logo icon (inline SVG) -->
       <svg class="logo-icon" width="28" height="28" viewBox="0 0 28 28" fill="none">
-        <rect x="2" y="2" width="10" height="10" rx="2" fill="#00d2ff"/>
-        <rect x="16" y="2" width="10" height="10" rx="2" fill="#f1f5f9"/>
-        <rect x="2" y="16" width="10" height="10" rx="2" fill="#f1f5f9"/>
-        <rect x="16" y="16" width="10" height="10" rx="2" fill="#00d2ff"/>
+        <rect x="2" y="2" width="10" height="10" rx="2" fill="#00d2ff" />
+        <rect x="16" y="2" width="10" height="10" rx="2" fill="#f1f5f9" />
+        <rect x="2" y="16" width="10" height="10" rx="2" fill="#f1f5f9" />
+        <rect x="16" y="16" width="10" height="10" rx="2" fill="#00d2ff" />
       </svg>
       <span class="brand-title"><span class="brand-ldn">LDN</span><span class="brand-lay">lay</span></span>
     </div>
@@ -24,7 +26,8 @@
       <button id="btn-auto-next" class="btn-toggle" title="Bật/Tắt tự động phát bài tiếp theo">AUTO-NEXT: TẮT</button>
       <div class="split-btn">
         <button id="btn-add-pad" class="btn-primary" title="Thêm 1 ô trống">+ THÊM PAD</button>
-        <button id="btn-bulk-load" class="btn-primary btn-dropdown" title="Chọn nhiều file để nạp vào các ô trống">▼</button>
+        <button id="btn-bulk-load" class="btn-primary btn-dropdown"
+          title="Chọn nhiều file để nạp vào các ô trống">▼</button>
       </div>
     </div>
   </header>
@@ -79,7 +82,8 @@
     <div class="transport-right">
       <span id="transport-remaining" class="transport-remaining">0:00</span>
       <span class="volume-icon" title="Âm lượng chính">🔊</span>
-      <input type="range" id="master-volume" class="volume-slider" min="0" max="100" value="100" step="1" title="Âm lượng chính">
+      <input type="range" id="master-volume" class="volume-slider" min="0" max="100" value="100" step="1"
+        title="Âm lượng chính">
     </div>
   </footer>
 
@@ -100,4 +104,5 @@
   <script src="audio-engine.js"></script>
   <script src="app.js"></script>
 </body>
+
 </html>

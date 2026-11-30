@@ -140,3 +140,4 @@ S3  Create `app.js`: wire UI rendering, 60fps `requestAnimationFrame` loop (coun
 S4  Create `tests/test-logic.js` and run `node tests/test-logic.js` to verify state transitions, `<= 15s` warning exclusion, `AUTO-NEXT` pointer, and file validation. Fix any bugs found until all assertions pass. Commit `'S4: add and pass automated logic tests'`.
 S5  Write comprehensive Vietnamese `README.md`: product overview, 5 border color guide, keyboard shortcuts table, live event operation guide, and verification test instructions. Commit `'S5: write Vietnamese documentation'`.
 S6  Final review: re-read `SPEC.md`, verify every requirement in Parts 1–5 is met, update final checklist and "Assumptions" in `REPORT.md`. Commit `'S6: final verification and report'`. Reply in chat with at most 5 lines.
+

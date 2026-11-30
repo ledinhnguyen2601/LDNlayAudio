@@ -291,7 +291,7 @@ class LDNlayAudioEngine {
     this.ensureContext();
     const track = this.tracks.get(padIndex);
     if (track) {
-      track.audio.play().catch(() => {});
+      track.audio.play().catch(() => { });
     }
   }
 
@@ -477,3 +477,4 @@ if (typeof module !== 'undefined' && module.exports) {
     ALLOWED_AUDIO_EXTENSIONS
   };
 }
+
