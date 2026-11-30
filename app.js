@@ -20,7 +20,8 @@
   let pads = []; // Array of pad state objects
   let autoNext = false;
   let globalLoop = false;
-  let contextMenuPadIndex = null;
+  let showLocked = false;
+  let settingsPadIndex = null;
 
   // ===== ENGINE & STORAGE =====
   const engine = new LDNlayAudioEngine();
@@ -48,7 +49,21 @@
   const btnStop = document.getElementById('btn-stop');
   const btnPlayPause = document.getElementById('btn-play-pause');
   const btnGlobalLoop = document.getElementById('btn-global-loop');
-  const contextMenuEl = document.getElementById('context-menu');
+  const btnLockShow = document.getElementById('btn-lock-show');
+  const padSettingsOverlay = document.getElementById('pad-settings-overlay');
+  const padSettingsTitle = document.getElementById('pad-settings-title');
+  const btnClosePadSettings = document.getElementById('btn-close-pad-settings');
+  const btnSettingLoad = document.getElementById('btn-setting-load');
+  const btnSettingRename = document.getElementById('btn-setting-rename');
+  const padGainSlider = document.getElementById('pad-gain-slider');
+  const padGainValue = document.getElementById('pad-gain-value');
+  const padCueIn = document.getElementById('pad-cue-in');
+  const padCueOut = document.getElementById('pad-cue-out');
+  const btnCueInNow = document.getElementById('btn-cue-in-now');
+  const btnCueOutNow = document.getElementById('btn-cue-out-now');
+  const btnSettingLoop = document.getElementById('btn-setting-loop');
+  const btnSettingMode = document.getElementById('btn-setting-mode');
+  const btnSettingClear = document.getElementById('btn-setting-clear');
   const fileInputSingle = document.getElementById('file-input-single');
   const fileInputBulk = document.getElementById('file-input-bulk');
   const fileInputPreset = document.getElementById('file-input-preset');
@@ -76,6 +91,27 @@
       duration: 0,
       currentTime: 0
     };
+  }
+
+  // ===== LOCK MODE HELPER =====
+  function checkLockBlocked(action) {
+    if (isActionBlockedByLock(showLocked, action)) {
+      showToast('Đang bật Khóa Show!', 'warn');
+      return true;
+    }
+    return false;
+  }
+
+  function setShowLocked(locked) {
+    showLocked = Boolean(locked);
+    document.body.classList.toggle('show-locked', showLocked);
+    if (btnLockShow) {
+      btnLockShow.textContent = showLocked ? '🔒 KHÓA SHOW' : '🔓 MỞ KHÓA';
+      btnLockShow.classList.toggle('active', showLocked);
+    }
+    if (showLocked) {
+      closePadSettings();
+    }
   }
 
   // ===== TOAST HELPER =====
@@ -160,17 +196,55 @@
       <span class="pad-mode-tag"></span>
     `;
 
+    let longPressTimer = null;
+    let longPressTriggered = false;
+
     // Click handler
     el.addEventListener('click', (e) => {
+      if (longPressTriggered) {
+        longPressTriggered = false;
+        return;
+      }
       // Don't trigger pad click if clicking action buttons
       if (e.target.closest('.pad-actions')) return;
       handlePadClick(index);
     });
 
-    // Right-click for context menu
+    // Touch long-press (500ms) for pad settings on mobile/tablet
+    el.addEventListener('touchstart', (e) => {
+      if (e.target.closest('.pad-actions')) return;
+      longPressTriggered = false;
+      longPressTimer = setTimeout(() => {
+        longPressTriggered = true;
+        openPadSettings(index);
+      }, 500);
+    }, { passive: true });
+
+    el.addEventListener('touchmove', () => {
+      if (longPressTimer) {
+        clearTimeout(longPressTimer);
+        longPressTimer = null;
+      }
+    }, { passive: true });
+
+    el.addEventListener('touchend', () => {
+      if (longPressTimer) {
+        clearTimeout(longPressTimer);
+        longPressTimer = null;
+      }
+    });
+
+    el.addEventListener('touchcancel', () => {
+      if (longPressTimer) {
+        clearTimeout(longPressTimer);
+        longPressTimer = null;
+      }
+    });
+
+    // Right-click for pad settings on PC
     el.addEventListener('contextmenu', (e) => {
       e.preventDefault();
-      showContextMenu(e, index);
+      openPadSettings(index);
     });
 
     // Drag & Drop
@@ -243,8 +317,10 @@
 
     // Progress fill
     const progressEl = el.querySelector('[data-role="progress"]');
-    if (pad.status === 'PLAYING' && pad.duration > 0) {
-      const pct = (pad.currentTime / pad.duration) * 100;
+    const effDur = getEffectiveDuration(pad.duration, pad.cueIn, pad.cueOut);
+    if (pad.status === 'PLAYING' && effDur > 0) {
+      const elapsed = Math.max(0, pad.currentTime - (pad.cueIn || 0));
+      const pct = Math.max(0, Math.min(100, (elapsed / effDur) * 100));
       progressEl.style.width = pct + '%';
     } else {
       progressEl.style.width = '0%';
@@ -276,8 +352,9 @@
     engine.ensureContext();
     const pad = pads[index];
 
-    // Empty pad: open file picker
+    // Empty pad: open file picker (blocked in lock mode)
     if (pad.fileUrl === null) {
+      if (checkLockBlocked('load-file')) return;
       fileInputSingle.dataset.targetPad = index;
       fileInputSingle.click();
       return;
@@ -378,6 +455,9 @@
       pad.fileUrl = trackInfo.url;
     }
 
+    engine.setTrackGain(index, pad.gain);
+    engine.setTrackCuePoints(index, pad.cueIn, pad.cueOut);
+
     updatePadDOM(index);
     if (!options.skipSave) {
       savePadToStorage(index);
@@ -387,6 +467,7 @@
 
   // ===== DROP HANDLER =====
   function handleDrop(startIndex, files) {
+    if (checkLockBlocked('drop')) return;
     if (!files || files.length === 0) return;
 
     const validFiles = Array.from(files).filter(f => isValidAudioFile(f.name));
@@ -409,6 +490,7 @@
 
   // ===== ADD EMPTY PAD =====
   function addEmptyPad(skipSave = false) {
+    if (!skipSave && checkLockBlocked('add-pad')) return;
     const newIndex = pads.length;
     pads.push(createPadState(newIndex));
     renderPadGrid();
@@ -419,6 +501,7 @@
 
   // ===== CLEAR PAD =====
   function clearPad(index) {
+    if (checkLockBlocked('clear')) return;
     const pad = pads[index];
     if (!pad) return;
 
@@ -443,6 +526,7 @@
 
   // ===== RENAME PAD =====
   function renamePad(index) {
+    if (checkLockBlocked('rename')) return;
     const pad = pads[index];
     if (!pad || pad.fileUrl === null) return;
 
@@ -479,82 +563,154 @@
     updatePadDOM(index);
     savePadToStorage(index);
 
-    // Update context menu text if open
-    updateContextMenuModeLabel(index);
+    if (settingsPadIndex === index) {
+      syncPadSettingsModal(index);
+    }
   }
 
-  // ===== CONTEXT MENU =====
-  function showContextMenu(e, index) {
-    contextMenuPadIndex = index;
+  // ===== PAD SETTINGS MODAL =====
+  function openPadSettings(index) {
+    if (checkLockBlocked('settings')) return;
     const pad = pads[index];
+    if (!pad || !padSettingsOverlay) return;
 
-    contextMenuEl.style.display = 'block';
-    contextMenuEl.style.left = e.clientX + 'px';
-    contextMenuEl.style.top = e.clientY + 'px';
-
-    // Keep menu in viewport
-    const rect = contextMenuEl.getBoundingClientRect();
-    if (rect.right > window.innerWidth) {
-      contextMenuEl.style.left = (window.innerWidth - rect.width - 8) + 'px';
-    }
-    if (rect.bottom > window.innerHeight) {
-      contextMenuEl.style.top = (window.innerHeight - rect.height - 8) + 'px';
-    }
-
-    updateContextMenuModeLabel(index);
+    settingsPadIndex = index;
+    syncPadSettingsModal(index);
+    padSettingsOverlay.style.display = 'flex';
   }
 
-  function updateContextMenuModeLabel(index) {
+  function syncPadSettingsModal(index) {
     const pad = pads[index];
     if (!pad) return;
-    const modeBtn = contextMenuEl.querySelector('[data-action="toggle-mode"]');
-    if (modeBtn) {
-      modeBtn.textContent = pad.mode === 'main'
-        ? '⚡ Chế độ: Nhạc nền (MAIN)'
-        : '⚡ Chế độ: Hiệu ứng đè (SFX)';
-    }
+    const hotkey = index < 7 ? HOTKEYS_ROW1[index] : (index < 14 ? HOTKEYS_ROW2[index - 7] : `#${index + 1}`);
+    const name = pad.displayName || pad.fileName || 'Ô trống';
+    padSettingsTitle.textContent = `Cài đặt Pad [${hotkey}] — ${name}`;
+
+    const gainPct = Math.round((typeof pad.gain === 'number' ? pad.gain : 1.0) * 100);
+    padGainSlider.value = gainPct;
+    padGainValue.textContent = gainPct + '%';
+
+    padCueIn.value = pad.cueIn || 0;
+    padCueOut.value = pad.cueOut || 0;
+
+    btnSettingLoop.textContent = pad.loop ? '🔁 Lặp lại (Loop): BẬT' : '🔁 Lặp lại (Loop): TẮT';
+    btnSettingLoop.classList.toggle('active', pad.loop);
+
+    btnSettingMode.textContent = pad.mode === 'main'
+      ? '⚡ Chế độ: Nhạc nền (MAIN)'
+      : '⚡ Chế độ: Hiệu ứng đè (SFX)';
+    btnSettingMode.classList.toggle('active', pad.mode === 'sfx');
   }
 
-  function hideContextMenu() {
-    contextMenuEl.style.display = 'none';
-    contextMenuPadIndex = null;
+  function closePadSettings() {
+    if (padSettingsOverlay) {
+      padSettingsOverlay.style.display = 'none';
+    }
+    settingsPadIndex = null;
   }
 
-  // Context menu actions
-  contextMenuEl.addEventListener('click', (e) => {
-    const btn = e.target.closest('button');
-    if (!btn || contextMenuPadIndex === null) return;
-    const action = btn.dataset.action;
-    const idx = contextMenuPadIndex;
+  if (btnClosePadSettings) {
+    btnClosePadSettings.addEventListener('click', closePadSettings);
+  }
 
-    switch (action) {
-      case 'load-file':
-        fileInputSingle.dataset.targetPad = idx;
-        fileInputSingle.click();
-        break;
-      case 'rename':
-        renamePad(idx);
-        break;
-      case 'toggle-loop':
-        togglePadLoop(idx);
-        break;
-      case 'toggle-mode':
-        togglePadMode(idx);
-        break;
-      case 'clear':
-        clearPad(idx);
-        break;
-    }
+  if (padSettingsOverlay) {
+    padSettingsOverlay.addEventListener('click', (e) => {
+      if (e.target === padSettingsOverlay) {
+        closePadSettings();
+      }
+    });
+  }
 
-    hideContextMenu();
-  });
+  if (btnSettingLoad) {
+    btnSettingLoad.addEventListener('click', () => {
+      if (settingsPadIndex === null) return;
+      const idx = settingsPadIndex;
+      closePadSettings();
+      fileInputSingle.dataset.targetPad = idx;
+      fileInputSingle.click();
+    });
+  }
 
-  // Hide context menu on click elsewhere
-  document.addEventListener('click', (e) => {
-    if (!contextMenuEl.contains(e.target)) {
-      hideContextMenu();
-    }
-  });
+  if (btnSettingRename) {
+    btnSettingRename.addEventListener('click', () => {
+      if (settingsPadIndex === null) return;
+      renamePad(settingsPadIndex);
+      syncPadSettingsModal(settingsPadIndex);
+    });
+  }
+
+  if (padGainSlider) {
+    padGainSlider.addEventListener('input', () => {
+      if (settingsPadIndex === null) return;
+      const pad = pads[settingsPadIndex];
+      if (!pad) return;
+      const gainVal = clampGain(Number(padGainSlider.value) / 100);
+      pad.gain = gainVal;
+      padGainValue.textContent = Math.round(gainVal * 100) + '%';
+      engine.setTrackGain(settingsPadIndex, gainVal);
+      savePadToStorage(settingsPadIndex);
+    });
+  }
+
+  function applyCuePointsFromInputs() {
+    if (settingsPadIndex === null) return;
+    const pad = pads[settingsPadIndex];
+    if (!pad) return;
+    pad.cueIn = Math.max(0, Number(padCueIn.value) || 0);
+    pad.cueOut = Math.max(0, Number(padCueOut.value) || 0);
+    engine.setTrackCuePoints(settingsPadIndex, pad.cueIn, pad.cueOut);
+    savePadToStorage(settingsPadIndex);
+  }
+
+  if (padCueIn) padCueIn.addEventListener('change', applyCuePointsFromInputs);
+  if (padCueOut) padCueOut.addEventListener('change', applyCuePointsFromInputs);
+
+  if (btnCueInNow) {
+    btnCueInNow.addEventListener('click', () => {
+      if (settingsPadIndex === null) return;
+      const audio = engine.getAudio(settingsPadIndex);
+      const pos = audio ? audio.currentTime : pads[settingsPadIndex].currentTime;
+      padCueIn.value = Math.round((pos || 0) * 10) / 10;
+      applyCuePointsFromInputs();
+      showToast(`Đã đặt Cue In: ${padCueIn.value}s`);
+    });
+  }
+
+  if (btnCueOutNow) {
+    btnCueOutNow.addEventListener('click', () => {
+      if (settingsPadIndex === null) return;
+      const audio = engine.getAudio(settingsPadIndex);
+      const pos = audio ? audio.currentTime : pads[settingsPadIndex].currentTime;
+      padCueOut.value = Math.round((pos || 0) * 10) / 10;
+      applyCuePointsFromInputs();
+      showToast(`Đã đặt Cue Out: ${padCueOut.value}s`);
+    });
+  }
+
+  if (btnSettingLoop) {
+    btnSettingLoop.addEventListener('click', () => {
+      if (settingsPadIndex === null) return;
+      togglePadLoop(settingsPadIndex);
+      syncPadSettingsModal(settingsPadIndex);
+    });
+  }
+
+  if (btnSettingMode) {
+    btnSettingMode.addEventListener('click', () => {
+      if (settingsPadIndex === null) return;
+      togglePadMode(settingsPadIndex);
+      syncPadSettingsModal(settingsPadIndex);
+    });
+  }
+
+  if (btnSettingClear) {
+    btnSettingClear.addEventListener('click', () => {
+      if (settingsPadIndex === null) return;
+      const idx = settingsPadIndex;
+      closePadSettings();
+      clearPad(idx);
+    });
+  }
 
   // ===== FILE INPUT HANDLERS =====
   fileInputSingle.addEventListener('change', (e) => {
@@ -596,6 +752,13 @@
   });
 
   // ===== HEADER BUTTONS =====
+  if (btnLockShow) {
+    btnLockShow.addEventListener('click', () => {
+      setShowLocked(!showLocked);
+      showToast(showLocked ? 'Đã bật Khóa Show!' : 'Đã mở Khóa Show!', showLocked ? 'warn' : 'info');
+    });
+  }
+
   btnAutoNext.addEventListener('click', () => {
     autoNext = !autoNext;
     btnAutoNext.textContent = autoNext ? 'AUTO-NEXT: BẬT' : 'AUTO-NEXT: TẮT';
@@ -636,6 +799,7 @@
   if (btnImportPreset) {
     btnImportPreset.addEventListener('click', () => {
       presetMenuEl.style.display = 'none';
+      if (checkLockBlocked('import-preset')) return;
       fileInputPreset.click();
     });
   }
@@ -926,6 +1090,21 @@
           pad.currentTime = audio.currentTime || 0;
           pad.duration = audio.duration || 0;
 
+          // Enforce Cue Out boundary if configured
+          const cueIn = pad.cueIn || 0;
+          const cueOut = pad.cueOut || 0;
+          if (cueOut > cueIn && pad.duration > 0 && pad.currentTime >= cueOut) {
+            const useLoop = pad.loop || (pad.mode === 'main' && globalLoop);
+            if (useLoop) {
+              audio.currentTime = cueIn;
+              pad.currentTime = cueIn;
+            } else {
+              engine.stopTrack(i);
+              handleTrackEnded(i);
+              return;
+            }
+          }
+
           // Check if audio actually ended or paused externally
           if (audio.paused && audio.currentTime === 0) {
             pad.status = 'LOADED';
@@ -949,9 +1128,13 @@
         const displayName = pad.displayName || pad.fileName || '—';
         currentTrackTitleEl.textContent = displayName;
 
-        const remaining = Math.max(0, pad.duration - pad.currentTime);
+        const cueIn = pad.cueIn || 0;
+        const cueOut = pad.cueOut || 0;
+        const effDur = getEffectiveDuration(pad.duration, cueIn, cueOut);
+        const endPoint = (cueOut > cueIn && cueOut <= pad.duration) ? cueOut : pad.duration;
+        const remaining = Math.max(0, endPoint - pad.currentTime);
         countdownClockEl.textContent = formatTime(remaining);
-        totalDurationEl.textContent = formatTime(pad.duration);
+        totalDurationEl.textContent = formatTime(effDur);
 
         // Check warning condition
         const borderState = resolveBorderState(pad, autoNext,
@@ -1002,7 +1185,10 @@
         transportStatusEl.className = 'transport-status playing';
         transportTrackEl.textContent = pad.displayName || pad.fileName || '—';
 
-        const remaining = Math.max(0, pad.duration - pad.currentTime);
+        const cueIn = pad.cueIn || 0;
+        const cueOut = pad.cueOut || 0;
+        const endPoint = (cueOut > cueIn && cueOut <= pad.duration) ? cueOut : pad.duration;
+        const remaining = Math.max(0, endPoint - pad.currentTime);
         transportRemainingEl.textContent = formatTime(remaining);
 
         // Update seek bar

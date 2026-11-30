@@ -38,23 +38,79 @@ function formatTime(totalSeconds) {
 }
 
 /**
+ * Clamp per-pad gain to [0.0, 1.5] (0% to 150%).
+ * @param {number} val
+ * @returns {number}
+ */
+function clampGain(val) {
+  if (typeof val !== 'number' || !isFinite(val)) return 1.0;
+  return Math.max(0, Math.min(1.5, val));
+}
+
+/**
+ * Compute effective playback duration taking Cue In and Cue Out into account.
+ * cueOut <= 0 or cueOut <= cueIn means play until end of track.
+ * @param {number} duration
+ * @param {number} cueIn
+ * @param {number} cueOut
+ * @returns {number}
+ */
+function getEffectiveDuration(duration, cueIn, cueOut) {
+  const safeDur = (typeof duration === 'number' && isFinite(duration) && duration > 0) ? duration : 0;
+  if (safeDur === 0) return 0;
+  const start = (typeof cueIn === 'number' && isFinite(cueIn) && cueIn > 0)
+    ? Math.min(cueIn, safeDur)
+    : 0;
+  const end = (typeof cueOut === 'number' && isFinite(cueOut) && cueOut > start && cueOut <= safeDur)
+    ? cueOut
+    : safeDur;
+  return Math.max(0, end - start);
+}
+
+/**
+ * Check whether an editing action is blocked when LOCK MODE is active.
+ * @param {boolean} isLocked
+ * @param {string} action
+ * @returns {boolean}
+ */
+function isActionBlockedByLock(isLocked, action) {
+  if (!isLocked) return false;
+  const blockedActions = new Set([
+    'drop',
+    'settings',
+    'clear',
+    'rename',
+    'add-pad',
+    'load-file',
+    'import-preset'
+  ]);
+  return blockedActions.has(action);
+}
+
+/**
  * Resolve pad border state based on priority order.
  * Returns one of: 'warning' | 'playing' | 'next' | 'loaded' | 'empty'
  *
- * @param {object} pad - { status, mode, loop, duration, currentTime, fileUrl }
+ * @param {object} pad - { status, mode, loop, duration, currentTime, fileUrl, cueIn?, cueOut? }
  * @param {boolean} autoNext - global auto-next toggle
  * @param {boolean} hasActiveMainTrack - is any main track currently playing?
  * @param {boolean} isNextPad - is this the computed next pad?
  * @returns {string}
  */
 function resolveBorderState(pad, autoNext, hasActiveMainTrack, isNextPad) {
+  const cueIn = pad.cueIn || 0;
+  const cueOut = pad.cueOut || 0;
+  const effDuration = getEffectiveDuration(pad.duration, cueIn, cueOut);
+  const endPoint = (cueOut > cueIn && cueOut <= pad.duration) ? cueOut : pad.duration;
+  const remaining = Math.max(0, endPoint - pad.currentTime);
+
   // Priority 1: Ending soon warning
   if (
     pad.status === 'PLAYING' &&
     pad.mode === 'main' &&
     pad.loop === false &&
-    pad.duration > 15 &&
-    (pad.duration - pad.currentTime) <= 10
+    effDuration > 15 &&
+    remaining <= 10
   ) {
     return 'warning';
   }
@@ -218,11 +274,42 @@ class LDNlayAudioEngine {
       url: url,
       source: source,
       gainNode: gainNode,
+      gain: 1.0,
+      cueIn: 0,
+      cueOut: 0,
       fileName: file.name
     };
 
     this.tracks.set(padIndex, trackInfo);
     return audio;
+  }
+
+  /**
+   * Set per-pad gain (0.0 to 1.5).
+   * @param {number} padIndex
+   * @param {number} gainVal
+   */
+  setTrackGain(padIndex, gainVal) {
+    const clamped = clampGain(gainVal);
+    const track = this.tracks.get(padIndex);
+    if (track) {
+      track.gain = clamped;
+      track.gainNode.gain.value = clamped;
+    }
+  }
+
+  /**
+   * Set per-pad Cue In / Cue Out points (in seconds).
+   * @param {number} padIndex
+   * @param {number} cueIn
+   * @param {number} cueOut
+   */
+  setTrackCuePoints(padIndex, cueIn, cueOut) {
+    const track = this.tracks.get(padIndex);
+    if (track) {
+      track.cueIn = Math.max(0, Number(cueIn) || 0);
+      track.cueOut = Math.max(0, Number(cueOut) || 0);
+    }
   }
 
   /**
@@ -237,11 +324,16 @@ class LDNlayAudioEngine {
     const track = this.tracks.get(padIndex);
     if (!track) return;
 
+    const startTime = (track.cueIn > 0 && (!track.audio.duration || track.cueIn < track.audio.duration))
+      ? track.cueIn
+      : 0;
+    const targetGain = typeof track.gain === 'number' ? track.gain : 1.0;
+
     if (mode === 'main') {
-      // If the same MAIN pad is already playing, retrigger from start
+      // If the same MAIN pad is already playing, retrigger from cueIn
       if (this.activeMainIndex === padIndex) {
-        track.audio.currentTime = 0;
-        track.gainNode.gain.value = 1.0;
+        track.audio.currentTime = startTime;
+        track.gainNode.gain.value = targetGain;
         return;
       }
 
@@ -252,12 +344,13 @@ class LDNlayAudioEngine {
 
       // Start new MAIN track
       this.activeMainIndex = padIndex;
-      track.gainNode.gain.value = 1.0;
+      track.gainNode.gain.value = targetGain;
     }
     // SFX mode: just play overlaid, no crossfade
 
+    track.gainNode.gain.value = targetGain;
     track.audio.loop = loop;
-    track.audio.currentTime = 0;
+    track.audio.currentTime = startTime;
 
     // Set ended handler
     track.audio.onended = () => {
@@ -303,8 +396,8 @@ class LDNlayAudioEngine {
     const track = this.tracks.get(padIndex);
     if (track) {
       track.audio.pause();
-      track.audio.currentTime = 0;
-      track.gainNode.gain.value = 1.0;
+      track.audio.currentTime = track.cueIn || 0;
+      track.gainNode.gain.value = typeof track.gain === 'number' ? track.gain : 1.0;
       if (this.activeMainIndex === padIndex) {
         this.activeMainIndex = null;
       }
@@ -393,8 +486,8 @@ class LDNlayAudioEngine {
         clearInterval(track._fadeInterval);
         track._fadeInterval = null;
         track.audio.pause();
-        track.audio.currentTime = 0;
-        track.gainNode.gain.value = 1.0;
+        track.audio.currentTime = track.cueIn || 0;
+        track.gainNode.gain.value = typeof track.gain === 'number' ? track.gain : 1.0;
       }
     }, this.FADE_STEP_MS);
   }
@@ -440,8 +533,8 @@ class LDNlayAudioEngine {
           clearInterval(track._fadeInterval);
           track._fadeInterval = null;
           track.audio.pause();
-          track.audio.currentTime = 0;
-          track.gainNode.gain.value = 1.0;
+          track.audio.currentTime = track.cueIn || 0;
+          track.gainNode.gain.value = typeof track.gain === 'number' ? track.gain : 1.0;
           completed++;
           if (completed >= total && onComplete) {
             onComplete();
@@ -474,6 +567,9 @@ if (typeof module !== 'undefined' && module.exports) {
     formatTime,
     resolveBorderState,
     findNextMainPad,
+    clampGain,
+    getEffectiveDuration,
+    isActionBlockedByLock,
     ALLOWED_AUDIO_EXTENSIONS
   };
 }

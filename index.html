@@ -30,6 +30,7 @@
       <span class="brand-title"><span class="brand-ldn">LDN</span><span class="brand-lay">lay</span></span>
     </div>
     <div class="header-right">
+      <button id="btn-lock-show" class="btn-toggle" title="Khóa Show để tránh thao tác nhầm">🔓 MỞ KHÓA</button>
       <div class="preset-dropdown-wrap">
         <button id="btn-preset-menu" class="btn-toggle" title="Xuất hoặc nhập kịch bản sự kiện (.json)">💾 KỊCH BẢN ▾</button>
         <div id="preset-menu" class="preset-menu" style="display:none;">
@@ -101,13 +102,49 @@
     </div>
   </footer>
 
-  <!-- ===== CONTEXT MENU ===== -->
-  <div id="context-menu" class="context-menu" style="display:none;">
-    <button data-action="load-file">📂 Chọn file âm thanh...</button>
-    <button data-action="rename">✏️ Đổi tên hiển thị</button>
-    <button data-action="toggle-loop">🔁 Bật/Tắt lặp lại (Loop)</button>
-    <button data-action="toggle-mode">⚡ Chế độ: Nhạc nền (MAIN)</button>
-    <button data-action="clear">🗑️ Xóa nhạc khỏi ô</button>
+  <!-- ===== PAD SETTINGS MODAL (PC Right-Click / Mobile Long-Press 500ms) ===== -->
+  <div id="pad-settings-overlay" class="pad-settings-overlay" style="display:none;">
+    <div id="pad-settings-modal" class="pad-settings-modal" role="dialog" aria-modal="true" aria-labelledby="pad-settings-title">
+      <div class="pad-settings-header">
+        <span id="pad-settings-title" class="pad-settings-title">Cài đặt Pad</span>
+        <button id="btn-close-pad-settings" class="btn-close-modal" type="button" title="Đóng">✕</button>
+      </div>
+      <div class="pad-settings-body">
+        <div class="pad-settings-row-actions">
+          <button id="btn-setting-load" type="button" class="btn-setting-action">📂 Chọn file âm thanh...</button>
+          <button id="btn-setting-rename" type="button" class="btn-setting-action">✏️ Đổi tên hiển thị</button>
+        </div>
+
+        <div class="pad-setting-group">
+          <div class="pad-setting-label-row">
+            <label for="pad-gain-slider">🔊 Âm lượng riêng (Gain)</label>
+            <span id="pad-gain-value" class="pad-gain-value">100%</span>
+          </div>
+          <input type="range" id="pad-gain-slider" class="pad-gain-slider" min="0" max="150" value="100" step="1">
+        </div>
+
+        <div class="pad-setting-group">
+          <label class="pad-setting-label">✂️ Điểm cắt Cue In / Cue Out (giây)</label>
+          <div class="cue-row">
+            <span class="cue-tag">Cue In (s)</span>
+            <input type="number" id="pad-cue-in" class="cue-input" min="0" step="0.1" value="0">
+            <button id="btn-cue-in-now" type="button" class="btn-cue-now">Lấy vị trí đang phát</button>
+          </div>
+          <div class="cue-row">
+            <span class="cue-tag">Cue Out (s)</span>
+            <input type="number" id="pad-cue-out" class="cue-input" min="0" step="0.1" value="0" placeholder="0 = Hết bài">
+            <button id="btn-cue-out-now" type="button" class="btn-cue-now">Lấy vị trí đang phát</button>
+          </div>
+        </div>
+
+        <div class="pad-settings-row-actions">
+          <button id="btn-setting-loop" type="button" class="btn-setting-action">🔁 Lặp lại (Loop): TẮT</button>
+          <button id="btn-setting-mode" type="button" class="btn-setting-action">⚡ Chế độ: Nhạc nền (MAIN)</button>
+        </div>
+
+        <button id="btn-setting-clear" type="button" class="btn-setting-danger">🗑️ Xóa nhạc khỏi ô</button>
+      </div>
+    </div>
   </div>
 
   <!-- Hidden file input for single file pick -->
