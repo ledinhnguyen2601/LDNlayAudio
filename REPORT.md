@@ -18,7 +18,7 @@
 - [x] P2: Gitignore & clean web bundler (`dist-web/`)
 - [x] P3: Tauri v2 desktop wrapper & app icons
 - [x] P4: Verify web bundle & document/build Windows EXE
-- [ ] P5: Update Vietnamese deployment guide & push to GitHub
+- [x] P5: Update Vietnamese deployment guide & push to GitHub
 
 ---
 
@@ -162,4 +162,12 @@ _(Updated as steps are completed)_
 - **Files created/changed:** REPORT.md
 - **How to test:** Run `npm run build:web` (exits 0). After installing Rust, run `npm run tauri build`.
 - **Known issues:** `rustc` / `cargo` not installed in current environment.
+
+
+## P5: Documentation & GitHub Sync
+- **Date/time:** 2026-11-30 21:46
+- **What was done:** Updated `README.md` in Vietnamese with complete deployment & usage guides for (A) Vercel Web/PWA, (B) 1-click `Chay_LDNlay.bat` local launcher, and (C) Tauri v2 Windows `.exe` build. Updated `REPORT.md`, verified `node tests/test-logic.js` (68/68 passed), committed, and pushed `main` to `origin`.
+- **Files created/changed:** README.md, REPORT.md
+- **How to test:** Run `node tests/test-logic.js` and `git status`.
+- **Known issues:** None.
 

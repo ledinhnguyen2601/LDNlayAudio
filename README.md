@@ -39,41 +39,53 @@
 
 ---
 
-## Hướng dẫn Deploy lên Vercel
+## A. Hướng dẫn Deploy lên Vercel & Cài đặt PWA Offline
+
+File `vercel.json` đã được cấu hình sẵn header chuẩn (`no-cache` cho `sw.js` và `application/manifest+json` cho `manifest.json`) để cập nhật PWA tức thì trên điện thoại/máy tính bảng:
 
 1. Đẩy mã nguồn lên GitHub (nhánh `main`).
 2. Đăng nhập [Vercel](https://vercel.com) → chọn **Add New... → Project**.
 3. Chọn repository `LDNlayAudio` → giữ nguyên cấu hình mặc định (Static Site, không cần build command) → bấm **Deploy**.
 4. Sau vài giây, bạn sẽ có đường dẫn HTTPS (ví dụ `https://ldnlay-audio.vercel.app`) để cài PWA trên mọi thiết bị.
 
----
-
-## Hướng dẫn cài đặt PWA Offline trên Điện thoại / iPad
-
-### Trên iPhone / iPad (Safari):
+### Cài đặt PWA Offline trên iPhone / iPad (Safari):
 1. Mở đường dẫn Vercel của **LDNlay** bằng **Safari**.
 2. Chạm biểu tượng **Chia sẻ (Share)** ở thanh công cụ → chọn **Thêm vào Màn hình chính (Add to Home Screen)**.
 3. Mở ứng dụng **LDNlay** từ màn hình chính một lần khi có mạng để Service Worker lưu toàn bộ tài nguyên offline. Từ lần sau có thể bật **Chế độ máy bay** và sử dụng 100% offline.
 
-### Trên Android (Chrome):
+### Cài đặt PWA Offline trên Android (Chrome):
 1. Mở đường dẫn Vercel của **LDNlay** bằng **Google Chrome**.
 2. Chạm menu **⋮** → chọn **Cài đặt ứng dụng (Install app)** hoặc **Thêm vào màn hình chính**.
 3. Mở ứng dụng từ màn hình chính để hoàn tất bộ nhớ đệm offline.
 
 ---
 
-## Hướng dẫn đóng gói `.exe` cho Laptop Windows
+## B. Hướng dẫn chạy Offline 1-Click trên Windows (`Chay_LDNlay.bat`)
 
-Bạn có thể đóng gói **LDNlay** thành ứng dụng `.exe` chạy độc lập trên Windows bằng một trong hai cách sau:
+1. Tải hoặc clone thư mục dự án về máy tính Windows.
+2. Nhấp đúp chuột vào file **`Chay_LDNlay.bat`** ở thư mục gốc.
+3. Script sẽ tự động khởi chạy máy chủ cục bộ tại cổng `8080` (tự động ưu tiên Python, sau đó đến Node `npx serve` hoặc PowerShell HTTP Listener) và mở trình duyệt tại `http://localhost:8080`.
+4. Toàn bộ nhạc nạp vào sẽ được lưu tự động trong `IndexedDB` (`LDNlayDB`) của trình duyệt, bật lại lần sau vẫn còn nguyên danh sách bài.
 
-### Cách 1: Dùng Microsoft Edge / Chrome (Nhanh nhất, không cần cài thêm)
-1. Mở `index.html` qua server cục bộ (hoặc đường dẫn Vercel) trên Edge/Chrome.
-2. Chọn **Menu (`...`) → Ứng dụng (Apps) → Cài đặt trang web này dưới dạng ứng dụng (Install this site as an app)**.
-3. Edge/Chrome sẽ tạo shortcut độc lập trên Desktop / Start Menu chạy ở chế độ cửa sổ riêng, hoạt động offline hoàn toàn.
+---
 
-### Cách 2: Đóng gói `.exe` độc lập bằng Electron
-1. Cài đặt Node.js và tạo file `main.js` tối giản tải `index.html` bằng `BrowserWindow`.
-2. Cài `electron` và `electron-builder` rồi chạy `npx electron-builder --win` để xuất file cài đặt `LDNlay-Setup.exe`.
+## C. Hướng dẫn đóng gói & chạy `.exe` Desktop (Tauri v2)
+
+Dự án đã được tích hợp sẵn bộ đóng gói **Tauri v2** (`src-tauri/` + `build-web.js`) với cửa sổ nền tối `#0d131f` (`1280×760`) và lưu trữ `IndexedDB` cục bộ qua WebView2:
+
+1. **Cài đặt Rust Toolchain** (chỉ cần làm 1 lần):
+   ```powershell
+   winget install Rustlang.Rustup
+   ```
+   *(Khởi động lại Terminal/PowerShell sau khi cài xong; đảm bảo máy có Microsoft C++ Build Tools và WebView2 Runtime).*
+2. **Cài đặt phụ thuộc & đóng gói `.exe`:**
+   ```powershell
+   npm install
+   npm run tauri build
+   ```
+3. **File thành phẩm:**
+   - Bản chạy trực tiếp (Portable): `src-tauri/target/release/LDNlay.exe`
+   - Bộ cài đặt Windows (Installer): `src-tauri/target/release/bundle/nsis/LDNlay_2.0.0_x64-setup.exe`
 
 ---
 
