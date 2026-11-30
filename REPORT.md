@@ -14,6 +14,11 @@
 - [x] V2-S3: Lock mode, per-pad gain, cue points & mobile responsive
 - [x] V2-S4: Automated tests & Vietnamese v2 documentation
 - [x] V2-S5: Push source code to GitHub
+- [x] P1: Web Production & Vercel PWA config, local launcher, WebView compatibility
+- [ ] P2: Gitignore & clean web bundler (`dist-web/`)
+- [ ] P3: Tauri v2 desktop wrapper & app icons
+- [ ] P4: Verify web bundle & document/build Windows EXE
+- [ ] P5: Update Vietnamese deployment guide & push to GitHub
 
 ---
 
@@ -111,5 +116,13 @@ _(Updated as steps are completed)_
 - **What was done:** Updated `.gitignore` to block `.DS_Store`, `Thumbs.db`, temp/log files, and audio files (`.mp3`, `.wav`, `.flac`, `.ogg`, `.m4a`). Verified no audio files are tracked. Configured `origin` remote to `https://github.com/ledinhnguyen2601/LDNlayAudio.git` and renamed branch to `main`.
 - **Files created/changed:** .gitignore, REPORT.md
 - **How to test:** Run `git remote -v` and `git log --oneline -n 6`.
+- **Known issues:** None.
+
+
+## P1: Web Production & Vercel PWA Config
+- **Date/time:** 2026-11-30 21:43
+- **What was done:** Created `vercel.json` with `no-cache` + `Service-Worker-Allowed: /` headers for `sw.js` and `application/manifest+json` for `manifest.json`. Created 1-click Windows launcher `Chay_LDNlay.bat` (port `8080` via Python/Node/PowerShell). Added Tauri/protocol guards in `app.js` (`registerServiceWorker`) and `sw.js` (`fetch`) so Service Workers work on Vercel/localhost and skip cleanly in desktop WebView while keeping `IndexedDB` active.
+- **Files created/changed:** vercel.json, Chay_LDNlay.bat, app.js, sw.js, REPORT.md
+- **How to test:** Run `node tests/test-logic.js` (68/68 passed). Double-click `Chay_LDNlay.bat` to open `http://localhost:8080`.
 - **Known issues:** None.
 

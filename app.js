@@ -1253,7 +1253,12 @@
 
   // ===== PWA SERVICE WORKER =====
   function registerServiceWorker() {
-    if ('serviceWorker' in navigator) {
+    const isTauri = Boolean(window.__TAURI_INTERNALS__ || window.__TAURI__);
+    const isHttp = window.location.protocol === 'https:' ||
+      (window.location.protocol === 'http:' &&
+        (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1'));
+
+    if (!isTauri && isHttp && 'serviceWorker' in navigator) {
       window.addEventListener('load', () => {
         navigator.serviceWorker.register('./sw.js').catch((err) => {
           console.warn('Service Worker registration failed:', err);
