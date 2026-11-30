@@ -1,0 +1,13 @@
+{
+  "name": "ldnlay",
+  "version": "2.0.0",
+  "description": "LDNlay — Offline-first event soundboard web app & Windows desktop wrapper",
+  "private": true,
+  "scripts": {
+    "test": "node tests/test-logic.js",
+    "build:web": "node build-web.js",
+    "tauri": "tauri",
+    "tauri:dev": "tauri dev",
+    "tauri:build": "tauri build"
+  }
+}

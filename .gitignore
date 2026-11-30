@@ -7,4 +7,9 @@ Thumbs.db
 *.flac
 *.ogg
 *.m4a
+node_modules/
+src-tauri/target/
+dist-web/
+*.exe
+*.msi
 

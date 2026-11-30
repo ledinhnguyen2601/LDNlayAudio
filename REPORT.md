@@ -15,7 +15,7 @@
 - [x] V2-S4: Automated tests & Vietnamese v2 documentation
 - [x] V2-S5: Push source code to GitHub
 - [x] P1: Web Production & Vercel PWA config, local launcher, WebView compatibility
-- [ ] P2: Gitignore & clean web bundler (`dist-web/`)
+- [x] P2: Gitignore & clean web bundler (`dist-web/`)
 - [ ] P3: Tauri v2 desktop wrapper & app icons
 - [ ] P4: Verify web bundle & document/build Windows EXE
 - [ ] P5: Update Vietnamese deployment guide & push to GitHub
@@ -124,5 +124,13 @@ _(Updated as steps are completed)_
 - **What was done:** Created `vercel.json` with `no-cache` + `Service-Worker-Allowed: /` headers for `sw.js` and `application/manifest+json` for `manifest.json`. Created 1-click Windows launcher `Chay_LDNlay.bat` (port `8080` via Python/Node/PowerShell). Added Tauri/protocol guards in `app.js` (`registerServiceWorker`) and `sw.js` (`fetch`) so Service Workers work on Vercel/localhost and skip cleanly in desktop WebView while keeping `IndexedDB` active.
 - **Files created/changed:** vercel.json, Chay_LDNlay.bat, app.js, sw.js, REPORT.md
 - **How to test:** Run `node tests/test-logic.js` (68/68 passed). Double-click `Chay_LDNlay.bat` to open `http://localhost:8080`.
+- **Known issues:** None.
+
+
+## P2: Gitignore & Clean Web Bundler
+- **Date/time:** 2026-11-30 21:43
+- **What was done:** Updated `.gitignore` to exclude `node_modules/`, `src-tauri/target/`, `dist-web/`, `*.exe`, and `*.msi`. Created `package.json` and zero-dependency `build-web.js` (`npm run build:web`), then ran `npm run build:web` and verified `dist-web/` contains only `index.html`, `style.css`, `app.js`, `audio-engine.js`, `storage.js`, `manifest.json`, `sw.js`, and `icons/icon.svg`.
+- **Files created/changed:** .gitignore, package.json, build-web.js, REPORT.md
+- **How to test:** Run `npm run build:web` and inspect `dist-web/`.
 - **Known issues:** None.
 
