@@ -3,7 +3,7 @@
 ## Checklist
 
 - [x] S0: Init spec and project structure
-- [ ] S1: Build UI layout and border state styles
+- [x] S1: Build UI layout and border state styles
 - [ ] S2: Implement Web Audio engine and stereo splitter
 - [ ] S3: Wire app state machine and interactions
 - [ ] S4: Add and pass automated logic tests
@@ -28,3 +28,11 @@ _(Updated as steps are completed)_
 ## Assumptions
 
 _(Updated as steps are completed)_
+
+## S1: Build UI layout and border state styles
+- **Date/time:** 2026-11-30 20:58
+- **What was done:** Created index.html with 4-zone layout (header, status panel, pad grid, transport bar), context menu, hidden file inputs. Created style.css with Dark Studio theme, all 5 border state classes (state-empty, state-loaded, state-next, state-playing, state-warning), red flash animations for pad and status panel, hover actions, progress fill, seek bar, volume slider, responsive scrollbar.
+- **Files created/changed:** index.html, style.css, REPORT.md
+- **How to test:** Open `index.html` in a browser — you should see the dark UI skeleton with header, status panel, empty pad grid area, and transport bar. No pads rendered yet (JS generates them in S3).
+- **Known issues:** Pad grid is empty (pads rendered by app.js in S3).
+
