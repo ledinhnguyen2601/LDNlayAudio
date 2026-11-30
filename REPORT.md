@@ -16,7 +16,7 @@
 - [x] V2-S5: Push source code to GitHub
 - [x] P1: Web Production & Vercel PWA config, local launcher, WebView compatibility
 - [x] P2: Gitignore & clean web bundler (`dist-web/`)
-- [ ] P3: Tauri v2 desktop wrapper & app icons
+- [x] P3: Tauri v2 desktop wrapper & app icons
 - [ ] P4: Verify web bundle & document/build Windows EXE
 - [ ] P5: Update Vietnamese deployment guide & push to GitHub
 
@@ -132,5 +132,13 @@ _(Updated as steps are completed)_
 - **What was done:** Updated `.gitignore` to exclude `node_modules/`, `src-tauri/target/`, `dist-web/`, `*.exe`, and `*.msi`. Created `package.json` and zero-dependency `build-web.js` (`npm run build:web`), then ran `npm run build:web` and verified `dist-web/` contains only `index.html`, `style.css`, `app.js`, `audio-engine.js`, `storage.js`, `manifest.json`, `sw.js`, and `icons/icon.svg`.
 - **Files created/changed:** .gitignore, package.json, build-web.js, REPORT.md
 - **How to test:** Run `npm run build:web` and inspect `dist-web/`.
+- **Known issues:** None.
+
+
+## P3: Tauri v2 Desktop Project Setup
+- **Date/time:** 2026-11-30 21:44
+- **What was done:** Installed `@tauri-apps/cli` (`^2`) as a devDependency. Created `src-tauri/` (`tauri.conf.json`, `Cargo.toml`, `build.rs`, `src/main.rs`, `src/lib.rs`, `capabilities/default.json`) configured with `frontendDist: "../dist-web"`, `beforeBuildCommand: "npm run build:web"`, window `1280x760` (`minWidth: 960`, `minHeight: 600`), title `"LDNlay – Bảng Phát Âm Thanh Sự Kiện"`, and dark background `#0d131f`. Generated desktop `.ico`/`.png`/`.icns` icons from `icons/icon.svg` using `npx tauri icon icons/icon.svg`.
+- **Files created/changed:** package.json, package-lock.json, src-tauri/*, REPORT.md
+- **How to test:** Inspect `src-tauri/tauri.conf.json` and `src-tauri/icons/icon.ico`.
 - **Known issues:** None.
 
