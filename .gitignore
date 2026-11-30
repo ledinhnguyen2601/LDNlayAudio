@@ -8,8 +8,8 @@ Thumbs.db
 *.ogg
 *.m4a
 node_modules/
-src-tauri/target/
 dist-web/
+dist-exe/
 *.exe
 *.msi
 

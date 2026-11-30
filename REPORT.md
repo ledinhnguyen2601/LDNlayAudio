@@ -19,6 +19,7 @@
 - [x] P3: Tauri v2 desktop wrapper & app icons
 - [x] P4: Verify web bundle & document/build Windows EXE
 - [x] P5: Update Vietnamese deployment guide & push to GitHub
+- [x] E1: Switch desktop packaging from Tauri v2 to Electron + electron-builder & build portable `dist-exe/LDNlay.exe`
 
 ---
 
@@ -31,22 +32,16 @@
 
 ---
 
-## Manual steps for the user
+## Desktop `.exe` Packaging (Electron)
 
-To compile the standalone Windows `.exe` / installer locally with Tauri v2 (`rustc` and `cargo` are not currently installed on this machine):
-1. Install Rust toolchain:
-   ```powershell
-   winget install Rustlang.Rustup
-   ```
-   *(Ensure Microsoft C++ Build Tools / WebView2 Runtime are installed on Windows if prompted, then restart your terminal.)*
-2. Build the Windows `.exe` and NSIS installer:
-   ```powershell
-   npm install
-   npm run tauri build
-   ```
-   Output binaries will be generated at:
-   - Portable binary: `src-tauri/target/release/LDNlay.exe`
-   - Installer: `src-tauri/target/release/bundle/nsis/LDNlay_2.0.0_x64-setup.exe`
+Desktop `.exe` packaging uses **Electron + `electron-builder`** (pure Node.js, no Rust or C++ Build Tools required):
+```powershell
+npm install
+npm run build:exe
+```
+Output binaries:
+- Portable executable: `dist-exe/LDNlay.exe`
+- Windows NSIS installer (`npm run build:installer`): `dist-exe/LDNlay-Setup.exe`
 
 ## Assumptions
 
@@ -171,3 +166,11 @@ _(Updated as steps are completed)_
 - **How to test:** Run `node tests/test-logic.js` and `git status`.
 - **Known issues:** None.
 
+
+
+## E1: Switch Desktop Packaging to Electron + electron-builder
+- **Date/time:** 2026-11-30 22:06
+- **What was done:** Removed `src-tauri/` and `@tauri-apps/cli`. Preserved app icons in `build/icon.png` and `build/icon.ico`. Updated `.gitignore` to exclude `node_modules/`, `dist-web/`, `dist-exe/`, `*.exe`, and `*.msi`. Created `electron-main.js` (`1280x760`, `#0d131f`, `autoHideMenuBar: true`, persistent Windows `userData` for `IndexedDB` `LDNlayDB`) and configured `electron-builder` in `package.json`. Ran `npm run build:web` and `npx electron-builder --win portable --x64` to produce `dist-exe/LDNlay.exe` (105.38 MB). Verified `node tests/test-logic.js` (68/68 passed) and updated `README.md` and `REPORT.md`.
+- **Files created/changed:** electron-main.js, package.json, package-lock.json, .gitignore, build/icon.png, build/icon.ico, README.md, REPORT.md
+- **How to test:** Run `node tests/test-logic.js` (68/68 passed) and launch `dist-exe/LDNlay.exe`.
+- **Known issues:** None.

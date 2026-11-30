@@ -69,23 +69,21 @@ File `vercel.json` đã được cấu hình sẵn header chuẩn (`no-cache` ch
 
 ---
 
-## C. Hướng dẫn đóng gói & chạy `.exe` Desktop (Tauri v2)
+## C. Hướng dẫn chạy & đóng gói `.exe` Desktop (Electron)
 
-Dự án đã được tích hợp sẵn bộ đóng gói **Tauri v2** (`src-tauri/` + `build-web.js`) với cửa sổ nền tối `#0d131f` (`1280×760`) và lưu trữ `IndexedDB` cục bộ qua WebView2:
+Dự án đã được tích hợp sẵn bộ đóng gói **Electron + `electron-builder`** (`electron-main.js` + `build-web.js`), chạy thuần trên Node.js không cần cài đặt Rust hay Visual Studio C++ Build Tools:
 
-1. **Cài đặt Rust Toolchain** (chỉ cần làm 1 lần):
-   ```powershell
-   winget install Rustlang.Rustup
-   ```
-   *(Khởi động lại Terminal/PowerShell sau khi cài xong; đảm bảo máy có Microsoft C++ Build Tools và WebView2 Runtime).*
-2. **Cài đặt phụ thuộc & đóng gói `.exe`:**
+1. **Chạy trực tiếp file thành phẩm (nếu đã build):**
+   - Mở trực tiếp file **`dist-exe/LDNlay.exe`** (bản Portable, chạy liền không cần cài đặt).
+   - Dữ liệu nhạc (`IndexedDB` `LDNlayDB`) được lưu cố định tại `%APPDATA%\LDNlay` trên Windows — tắt mở lại app vẫn giữ nguyên toàn bộ danh sách bài.
+2. **Tự đóng gói lại `.exe` từ mã nguồn:**
    ```powershell
    npm install
-   npm run tauri build
+   npm run build:exe
    ```
-3. **File thành phẩm:**
-   - Bản chạy trực tiếp (Portable): `src-tauri/target/release/LDNlay.exe`
-   - Bộ cài đặt Windows (Installer): `src-tauri/target/release/bundle/nsis/LDNlay_2.0.0_x64-setup.exe`
+   *(Hoặc chạy `npm run build:installer` để xuất bộ cài đặt `dist-exe/LDNlay-Setup.exe`).*
+   - Bản chạy trực tiếp (Portable): `dist-exe/LDNlay.exe`
+   - Bộ cài đặt Windows (Installer): `dist-exe/LDNlay-Setup.exe`
 
 ---
 
