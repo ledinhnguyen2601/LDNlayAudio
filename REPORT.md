@@ -5,7 +5,7 @@
 - [x] S0: Init spec and project structure
 - [x] S1: Build UI layout and border state styles
 - [x] S2: Implement Web Audio engine and stereo splitter
-- [ ] S3: Wire app state machine and interactions
+- [x] S3: Wire app state machine and interactions
 - [ ] S4: Add and pass automated logic tests
 - [ ] S5: Write Vietnamese documentation
 - [ ] S6: Final verification and report
@@ -42,5 +42,13 @@ _(Updated as steps are completed)_
 - **What was done:** Created audio-engine.js with LDNlayAudioEngine class: lazy AudioContext init at 48kHz, MediaElementSourceNode routing, TrackGainNode per pad, MasterGainNode, ChannelSplitter(2) + L/R AnalyserNode (fftSize=64), 1.5s linear crossfade, SFX overlay, panic fade-out, strict URL.revokeObjectURL + node disconnect cleanup. Exported pure functions (isValidAudioFile, formatTime, resolveBorderState, findNextMainPad) for Node.js testing.
 - **Files created/changed:** audio-engine.js, REPORT.md
 - **How to test:** Functions are tested in S4. Engine integration tested when app.js wires it in S3.
+- **Known issues:** None.
+
+
+## S3: Wire app state machine and interactions
+- **Date/time:** 2026-11-30 21:01
+- **What was done:** Created app.js with: 14-pad init and DOM rendering, pad click/play/retrigger logic, 60fps requestAnimationFrame loop (countdown timer, progress fill, L/R spectrum canvas rendering), 5-state border resolver wired to updatePadDOM, AUTO-NEXT queue with findNextMainPad, Drag & Drop (multi-file, auto-create pads), Context Menu (load/rename/loop/mode/clear), keyboard shortcuts (1-7, Q-U, Space, Esc panic fade-out), seek bar, master volume, global loop toggle, bulk file load.
+- **Files created/changed:** app.js, REPORT.md
+- **How to test:** Open `index.html` in a browser. 14 empty pads should render. Click a pad to load audio. Right-click for context menu. Use keyboard shortcuts.
 - **Known issues:** None.
 
