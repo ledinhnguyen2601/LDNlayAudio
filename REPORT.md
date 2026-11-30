@@ -17,7 +17,7 @@
 - [x] P1: Web Production & Vercel PWA config, local launcher, WebView compatibility
 - [x] P2: Gitignore & clean web bundler (`dist-web/`)
 - [x] P3: Tauri v2 desktop wrapper & app icons
-- [ ] P4: Verify web bundle & document/build Windows EXE
+- [x] P4: Verify web bundle & document/build Windows EXE
 - [ ] P5: Update Vietnamese deployment guide & push to GitHub
 
 ---
@@ -33,7 +33,20 @@
 
 ## Manual steps for the user
 
-_(Updated as steps are completed)_
+To compile the standalone Windows `.exe` / installer locally with Tauri v2 (`rustc` and `cargo` are not currently installed on this machine):
+1. Install Rust toolchain:
+   ```powershell
+   winget install Rustlang.Rustup
+   ```
+   *(Ensure Microsoft C++ Build Tools / WebView2 Runtime are installed on Windows if prompted, then restart your terminal.)*
+2. Build the Windows `.exe` and NSIS installer:
+   ```powershell
+   npm install
+   npm run tauri build
+   ```
+   Output binaries will be generated at:
+   - Portable binary: `src-tauri/target/release/LDNlay.exe`
+   - Installer: `src-tauri/target/release/bundle/nsis/LDNlay_2.0.0_x64-setup.exe`
 
 ## Assumptions
 
@@ -141,4 +154,12 @@ _(Updated as steps are completed)_
 - **Files created/changed:** package.json, package-lock.json, src-tauri/*, REPORT.md
 - **How to test:** Inspect `src-tauri/tauri.conf.json` and `src-tauri/icons/icon.ico`.
 - **Known issues:** None.
+
+
+## P4: Verify Web Bundle & Document Windows EXE Build Steps
+- **Date/time:** 2026-11-30 21:45
+- **What was done:** Ran `npm run build:web` (exit code 0) and verified clean `dist-web/` output. Confirmed `rustc` and `cargo` are not installed on this machine; documented the exact 2-step Rust installation (`winget install Rustlang.Rustup`) and `npm run tauri build` commands under "Manual steps for the user" above.
+- **Files created/changed:** REPORT.md
+- **How to test:** Run `npm run build:web` (exits 0). After installing Rust, run `npm run tauri build`.
+- **Known issues:** `rustc` / `cargo` not installed in current environment.
 
